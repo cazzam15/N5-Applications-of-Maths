@@ -76,7 +76,21 @@ function toast(msg){
 
 // Fill-in marking: forgiving on case, punctuation and small extras
 const norm=s=>String(s).toLowerCase().replace(/[^a-z0-9%\- ]/g,'').replace(/\s+/g,' ').trim();
-function fillCorrect(given,answer){
+// The answer must appear as a whole word, so "asexual" is not accepted for "sexual". A plural s is fine; "not" or "non" in front is not.
+function hasWord(v,a){
+  const i=(' '+v+' ').search(new RegExp(' '+a.replace(/[^a-z0-9 ]/g,'\\$&')+'(s|es)? '));
+  return i>=0&&!/(^| )(not|non|no|un|anti)$/.test(v.slice(0,Math.max(0,i-1)));
+}
+// Pupils may also type the word printed beside the gap: "not proven" for "not _____", or "antiretroviral" for "anti_____".
+function joinsGap(v,a,text){
+  const parts=String(text||'').replace(/<[^>]+>/g,' ').split(/_{3,}/);
+  if(parts.length!==2)return false;
+  const words=s=>norm(s).replace(/-/g,' ').trim().split(' '),sq=s=>s.replace(/ /g,'');
+  const before=words(parts[0]).pop(),after=words(parts[1])[0],t=sq(v),w=sq(a);
+  const b=before.length>2?before:'',f=after.length>2?after:'';
+  return t===b+w||t===w+f||t===b+w+f;
+}
+function fillCorrect(given,answer,text){
   // Numeric answers must match exactly: "100" must not be accepted for "10", or "13" for "3".
   if(/^[\d.,\s£%-]+$/.test(String(answer).trim())){
     const num=x=>parseFloat(String(x).replace(/[^\d.\-]/g,''));
@@ -86,7 +100,7 @@ function fillCorrect(given,answer){
   const hy=s=>norm(s).replace(/-/g,' ').replace(/\s+/g,' ').trim();
   const v=hy(given),a=hy(answer);
   if(!v)return false;
-  if(v===a||v.includes(a)||v.replace(/ /g,'')===a.replace(/ /g,''))return true;
+  if(v===a||hasWord(v,a)||v.replace(/ /g,'')===a.replace(/ /g,'')||joinsGap(v,a,text))return true;
   // A shortened answer only counts if it is the start of the answer, so "ferrous" is not accepted for "non-ferrous".
   return a.startsWith(v)&&v.length>=Math.max(3,Math.ceil(a.length*0.5));
 }
@@ -203,7 +217,7 @@ function renderFill(box,q,onSubmit,{label='Check answer',extra=''}={}){
     if(form.dataset.done)return;
     if(!inp.value.trim()){inp.focus();toast('Type an answer first');return;}
     form.dataset.done='1';
-    const ok=fillCorrect(inp.value,q.ans);
+    const ok=fillCorrect(inp.value,q.ans,q.q);
     inp.disabled=true;inp.classList.add(ok?'is-ok':'is-no');
     form.querySelector('[type=submit]').disabled=true;
     onSubmit(ok,inp.value.trim());
