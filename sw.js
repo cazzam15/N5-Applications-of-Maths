@@ -1,7 +1,7 @@
 // Network-first service worker: always tries the live site so updates arrive straight away,
 // and falls back to the cached copy when offline. Relative paths so it works at /<Repo>/ and behind a proxy.
-const CACHE_NAME='nat5-applications-of-maths-v1';
-const ASSETS=['./','./index.html','./assets/styles.css?v=1','./assets/data.js?v=1','./assets/app.js?v=1','./manifest.json','./icon-192.png','./icon-512.png'];
+const CACHE_NAME='nat5-applications-of-maths-v2';
+const ASSETS=['./','./index.html','./assets/styles.css?v=2','./assets/data.js?v=2','./assets/app.js?v=2','./manifest.json','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE_NAME).then(c=>c.addAll(ASSETS)).catch(()=>{}));self.skipWaiting();});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE_NAME).map(k=>caches.delete(k)))));self.clients.claim();});
 self.addEventListener('fetch',e=>{
